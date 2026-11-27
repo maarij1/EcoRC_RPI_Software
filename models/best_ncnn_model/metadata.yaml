@@ -1,0 +1,28 @@
+description: Ultralytics YOLOv8n-cls model trained on E:\stratup projects\EcoRC\ecorc-kiosk\dataset\modified-dataset
+author: Ultralytics
+date: "2026-11-27T22:22:06.193647+05:30"
+version: "8.4.218"
+license: AGPL-3.0 License (https://ultralytics.com/license)
+docs: https://docs.ultralytics.com
+stride: 1
+task: classify
+head: Classify
+batch: 1
+imgsz:
+- 224
+- 224
+names:
+  0: Battery
+  1: Keyboard
+  2: Microwave
+  3: Mobile
+  4: Mouse
+  5: PCB
+  6: Player
+  7: Printer
+  8: Television
+  9: Washing Machine
+args:
+  quantize: null
+channels: 3
+end2end: false

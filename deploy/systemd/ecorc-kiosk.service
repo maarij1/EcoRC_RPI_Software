@@ -1,0 +1,14 @@
+[Unit]
+Description=EcoRC Raspberry Pi kiosk
+After=graphical-session.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/pi/ecorc-kiosk
+EnvironmentFile=/home/pi/ecorc-kiosk/secrets/kiosk.env
+ExecStart=/home/pi/ecorc-kiosk/.venv/bin/python /home/pi/ecorc-kiosk/main.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=graphical-session.target

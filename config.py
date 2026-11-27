@@ -1,0 +1,111 @@
+"""Raspberry Pi 5-only configuration for the EcoRC kiosk."""
+
+import os
+from pathlib import Path
+
+
+ROOT_DIR = Path(__file__).resolve().parent
+LOG_DIRECTORY = ROOT_DIR / "logs"
+LOG_FILE_NAME = "ecorc-kiosk.log"
+LOG_MAX_BYTES = 1_000_000
+LOG_BACKUP_COUNT = 5
+LOG_LEVEL = "INFO"
+
+# Kiosk identity
+KIOSK_ID = "ecorc-01"
+
+# Model
+YOLO_MODEL_PATH = ROOT_DIR / "models" / "best_ncnn_model"
+CLASSIFIER_WEIGHTS_PATH = ROOT_DIR / "models" / "best.pt"
+CONFIDENCE_THRESHOLD = 0.50
+CLASSIFICATION_IMAGE_SIZE = 224
+CONSECUTIVE_CLASSIFICATION_FRAMES = 5
+CLASSIFICATION_SCAN_TIMEOUT_SECONDS = 15
+CLASSIFICATION_DATASET_DIR = ROOT_DIR / "dataset" / "modified-dataset"
+MINIMUM_CLASSIFICATION_FPS = 5.0
+CLASSIFICATION_FPS_TEST_SECONDS = 300
+CLASSIFICATION_FPS_REPORT_INTERVAL_SECONDS = 30
+
+CLASS_NAMES = (
+    "Battery",
+    "Keyboard",
+    "Microwave",
+    "Mobile",
+    "Mouse",
+    "PCB",
+    "Player",
+    "Printer",
+    "Television",
+    "Washing Machine",
+)
+ACCOUNT_ID_LENGTH = 6
+ACCOUNT_ID_CHARACTERS = frozenset("ABCDEFGHJKLMNPQRSTUVWXYZ23456789")
+LOGIN_MAX_FAILED_ATTEMPTS = 3
+LOGIN_LOCKOUT_SECONDS = 30
+
+# Reward values for the previous class list need user confirmation before Phase 9.
+POINTS_BY_WASTE_TYPE = {
+    "mobile phone": 100,
+    "battery": 60,
+    "charger cable": 40,
+    "earphones": 30,
+    "pcb": 80,
+    "other": 20,
+}
+
+# Ultrasonic sensor
+ULTRASONIC_TRIG_PIN = 23
+ULTRASONIC_ECHO_PIN = 24
+BIN_FULL_DISTANCE_CM = 12.0
+ULTRASONIC_READINGS = 5
+ULTRASONIC_READ_INTERVAL_SECONDS = 0.05
+ULTRASONIC_MAX_DISTANCE_M = 1.0
+ULTRASONIC_MAX_DISTANCE_CM = 100.0
+ULTRASONIC_RETRY_ATTEMPTS = 2
+
+# Servo
+SERVO_PIN = 18
+FLAP_OPEN_ANGLE = 90
+FLAP_CLOSED_ANGLE = 0
+FLAP_OPEN_SECONDS = 15
+SERVO_SETTLE_SECONDS = 0.5
+SERVO_MIN_PULSE_WIDTH_SECONDS = 0.0005
+SERVO_MAX_PULSE_WIDTH_SECONDS = 0.0025
+
+# Inner lighting
+LED_PIN = 17
+LED_ACTIVE_HIGH = True
+
+# Camera
+CAMERA_DEVICE = 0
+CAMERA_WIDTH = 1280
+CAMERA_HEIGHT = 720
+CAMERA_FPS = 10
+QR_TIMEOUT_SECONDS = 15
+QR_BORDER_MODULES = 4
+QR_DISPLAY_SIZE = 240
+
+# UI
+ERROR_SCREEN_SECONDS = 3
+WATCHDOG_SECONDS = 60
+FULLSCREEN = True
+UI_TITLE_FONT_SIZE = 40
+UI_BODY_FONT_SIZE = 20
+UI_BUTTON_HEIGHT = 58
+PICKUP_ITEM_TYPES = (
+    "Washing machine",
+    "TV",
+    "Monitor",
+    "Fan",
+    "Refrigerator",
+    "Air conditioner",
+    "Other",
+)
+PICKUP_MIN_QUANTITY = 1
+PICKUP_MAX_QUANTITY = 5
+PICKUP_DEFAULT_QUANTITY = 1
+
+# Backend API
+API_BASE_URL = os.environ.get("ECORC_API_BASE_URL", "")
+KIOSK_API_KEY = os.environ.get("ECORC_API_KEY", "")
+API_TIMEOUT_SECONDS = 5

@@ -1,0 +1,17 @@
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+.DS_Store
+secrets/
+*.log
+/dataset/
+/runs/
+/training/runs/
+/yolov8n-cls.pt
+models/*.pt
+models/*/
+!models/best.pt
+!models/best_ncnn_model/
+!models/best_ncnn_model/**
+models/best_ncnn_model/__pycache__/

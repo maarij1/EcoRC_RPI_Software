@@ -1,4 +1,4 @@
-# EcoRC Kiosk
+# EcoRC_RPI_Software - EcoRC Kiosk
 
 Raspberry Pi 5 kiosk app for e-waste deposits and large-item pickup requests.
 The UI is built with PySide6; camera classification uses the existing trained

@@ -28,22 +28,20 @@ updates, provided the repository contains both `models/best.pt` and the complete
 `models/best_ncnn_model/` directory. The current model files are small enough
 for a normal GitHub repository; Git LFS is not needed for them.
 
-This workspace is not currently initialized as a Git repository. From the
-Windows project folder, create an empty GitHub repository, then publish the
-project:
+The project is published at
+[`maarij1/EcoRC_RPI_Software`](https://github.com/maarij1/EcoRC_RPI_Software)
+on the `main` branch. To publish later changes from the Windows project folder:
 
 ```powershell
 Set-Location "E:\stratup projects\EcoRC\ecorc-kiosk"
-git init -b main
 git status --short
 git add .
 git status --short
-git commit -m "Initial EcoRC kiosk app"
-git remote add origin git@github.com:YOUR_ACCOUNT/YOUR_REPOSITORY.git
-git push -u origin main
+git commit -m "Describe your update"
+git push origin main
 ```
 
-Use your GitHub SSH URL (or configure GitHub authentication before pushing).
+Configure GitHub authentication before pushing.
 Do not put a personal access token in a command, source file, or this README.
 The `.gitignore` keeps `secrets/`, datasets, training outputs, virtual
 environments, and the base training weights out of Git while retaining the
@@ -59,38 +57,72 @@ project to the Pi with `scp` or a USB drive. In either case, verify that
 The configured deployment paths are:
 
 - Linux account running the user service: `EcoRC`
-- Project directory: `/home/pi/ecorc-kiosk`
-- Python executable: `/home/pi/ecorc-kiosk/.venv/bin/python`
+- Data partition mount point: `/mnt/ecorc-data`
+- Project directory: `/mnt/ecorc-data/ecorc-kiosk`
+- Python executable: `/mnt/ecorc-data/ecorc-kiosk/.venv/bin/python`
 
-The `EcoRC` account must be able to read and execute the project files and write
-to its `logs/` directory, even though the project path is under `/home/pi`.
+The code, NCNN model, `.venv`, secrets, and logs all live in the project
+directory on this dedicated partition. The small systemd user-unit registration
+remains in `EcoRC`'s normal home directory.
 
-### Keep kiosk files on the existing root filesystem
+### 1. Mount the dedicated partition automatically
 
-Keep the kiosk installation together under `/home/pi/ecorc-kiosk` on the Pi's
-existing root filesystem. The source, NCNN model, `.venv`, `secrets/`, and
-`logs/` all stay there; do not create or mount a separate partition or external
-drive for the model or application data. Leave Raspberry Pi OS's boot partition
-and partition layout unchanged.
+Use a fixed mount point with the partition's UUID. This lets Linux mount the
+same internal SD-card partition at `/mnt/ecorc-data` even if its device name
+changes. Keep Raspberry Pi OS's boot and root partitions intact. Do not format
+a partition unless you have positively identified it; formatting erases its
+contents.
 
-### 1. Install the project
+Inspect the existing partition and filesystem UUID:
 
-On the Pi, use Raspberry Pi OS 64-bit and Python 3.11 or newer. Install the
-basic tools and clone your repository:
+```bash
+lsblk -f
+sudo mkdir -p /mnt/ecorc-data
+sudo cp /etc/fstab /etc/fstab.ecorc-backup
+sudo nano /etc/fstab
+```
+
+Add an entry using the UUID and filesystem type shown by `lsblk -f` (this
+example assumes ext4):
+
+```text
+UUID=<UUID_OF_ECORC_PARTITION> /mnt/ecorc-data ext4 defaults 0 2
+```
+
+Replace the placeholder; do not paste it literally. Then mount and verify the
+partition before continuing:
+
+```bash
+sudo mount -a
+findmnt /mnt/ecorc-data
+```
+
+Continue only when `findmnt` shows the intended partition. Give the service
+account access to it:
+
+```bash
+sudo chown EcoRC:EcoRC /mnt/ecorc-data
+```
+
+### 2. Install the project on that partition
+
+On Raspberry Pi OS 64-bit with Python 3.11 or newer:
+
+Run the clone and setup commands as `EcoRC`; use `sudo` only where shown.
 
 ```bash
 sudo apt update
 sudo apt install -y git python3-venv python3-dev
-cd /home/pi
-git clone git@github.com:YOUR_ACCOUNT/YOUR_REPOSITORY.git ecorc-kiosk
-cd /home/pi/ecorc-kiosk
+cd /mnt/ecorc-data
+git clone git@github.com:maarij1/EcoRC_RPI_Software.git ecorc-kiosk
+sudo chown -R EcoRC:EcoRC /mnt/ecorc-data/ecorc-kiosk
+cd /mnt/ecorc-data/ecorc-kiosk
 ```
 
-For a private repository, configure SSH access for the Pi account before
-cloning. Alternatively, transfer the project folder directly and omit `git
-clone`.
+Configure SSH access for `EcoRC` before cloning the private repository.
+Alternatively, transfer the repository contents directly into this directory.
 
-### 2. Create the Python environment and install runtime dependencies
+### 3. Create the Python environment and install runtime dependencies
 
 ```bash
 python3 --version
@@ -103,10 +135,10 @@ python -m pip install -r requirements.txt
 Installing dependencies does **not** train the model. The app loads the
 pre-exported NCNN model from `models/best_ncnn_model/` for inference only.
 
-### 3. Configure the backend secret
+### 4. Configure the backend secret
 
-Create `/home/pi/ecorc-kiosk/secrets/kiosk.env` with the HTTPS API URL and the
-kiosk API key supplied by your backend operator:
+Create `/mnt/ecorc-data/ecorc-kiosk/secrets/kiosk.env` with the HTTPS API URL
+and kiosk API key supplied by your backend operator:
 
 ```text
 ECORC_API_BASE_URL=https://your-backend.example
@@ -116,26 +148,27 @@ ECORC_API_KEY=replace-with-the-real-kiosk-key
 Protect the file and ensure it is not committed:
 
 ```bash
-chmod 600 /home/pi/ecorc-kiosk/secrets/kiosk.env
+chmod 600 /mnt/ecorc-data/ecorc-kiosk/secrets/kiosk.env
 ```
 
 The service unit requires this file. Never put the real API key in GitHub,
 source code, or a command shown in a public issue.
 
-### 4. Install the systemd user service
+### 5. Install the systemd user service
 
 Run these commands while logged in as `EcoRC` in the Raspberry Pi graphical
 session:
 
 ```bash
 mkdir -p ~/.config/systemd/user
-cp /home/pi/ecorc-kiosk/deploy/systemd/ecorc-kiosk.service \
+cp /mnt/ecorc-data/ecorc-kiosk/deploy/systemd/ecorc-kiosk.service \
   ~/.config/systemd/user/ecorc-kiosk.service
 systemctl --user daemon-reload
 systemctl --user enable --now ecorc-kiosk.service
 ```
 
-The unit starts with the graphical session and restarts the kiosk if it exits.
+The unit starts with the graphical session only when `/mnt/ecorc-data` is
+mounted, and restarts the kiosk if it exits.
 Check its status and logs with:
 
 ```bash
@@ -144,7 +177,14 @@ journalctl --user -u ecorc-kiosk.service -f
 ```
 
 The application also writes rotating logs to
-`/home/pi/ecorc-kiosk/logs/ecorc-kiosk.log`. To stop or disable auto-start:
+`/mnt/ecorc-data/ecorc-kiosk/logs/ecorc-kiosk.log`. To update from GitHub:
+
+```bash
+cd /mnt/ecorc-data/ecorc-kiosk
+git pull --ff-only
+```
+
+To stop or disable auto-start:
 
 ```bash
 systemctl --user stop ecorc-kiosk.service

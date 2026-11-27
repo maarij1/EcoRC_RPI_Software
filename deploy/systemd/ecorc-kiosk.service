@@ -1,12 +1,13 @@
 [Unit]
 Description=EcoRC Raspberry Pi kiosk
 After=graphical-session.target
+ConditionPathIsMountPoint=/mnt/ecorc-data
 
 [Service]
 Type=simple
-WorkingDirectory=/home/pi/ecorc-kiosk
-EnvironmentFile=/home/pi/ecorc-kiosk/secrets/kiosk.env
-ExecStart=/home/pi/ecorc-kiosk/.venv/bin/python /home/pi/ecorc-kiosk/main.py
+WorkingDirectory=/mnt/ecorc-data/ecorc-kiosk
+EnvironmentFile=/mnt/ecorc-data/ecorc-kiosk/secrets/kiosk.env
+ExecStart=/mnt/ecorc-data/ecorc-kiosk/.venv/bin/python /mnt/ecorc-data/ecorc-kiosk/main.py
 Restart=always
 RestartSec=5
 

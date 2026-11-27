@@ -65,6 +65,14 @@ The configured deployment paths are:
 The `EcoRC` account must be able to read and execute the project files and write
 to its `logs/` directory, even though the project path is under `/home/pi`.
 
+### Keep kiosk files on the existing root filesystem
+
+Keep the kiosk installation together under `/home/pi/ecorc-kiosk` on the Pi's
+existing root filesystem. The source, NCNN model, `.venv`, `secrets/`, and
+`logs/` all stay there; do not create or mount a separate partition or external
+drive for the model or application data. Leave Raspberry Pi OS's boot partition
+and partition layout unchanged.
+
 ### 1. Install the project
 
 On the Pi, use Raspberry Pi OS 64-bit and Python 3.11 or newer. Install the

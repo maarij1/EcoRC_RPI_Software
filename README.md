@@ -137,8 +137,15 @@ pre-exported NCNN model from `models/best_ncnn_model/` for inference only.
 
 ### 4. Configure the backend secret
 
-Create `/mnt/ecorc-data/ecorc-kiosk/secrets/kiosk.env` with the HTTPS API URL
-and kiosk API key supplied by your backend operator:
+Create the ignored secrets directory and its environment file:
+
+```bash
+mkdir -p /mnt/ecorc-data/ecorc-kiosk/secrets
+nano /mnt/ecorc-data/ecorc-kiosk/secrets/kiosk.env
+```
+
+Put the HTTPS API URL and kiosk API key supplied by your backend operator in
+that file:
 
 ```text
 ECORC_API_BASE_URL=https://your-backend.example

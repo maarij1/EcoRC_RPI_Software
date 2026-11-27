@@ -82,6 +82,7 @@ user confirms: `Phase N passed`.
 - Pylance syntax checks found no syntax errors in the changed Python files. Its selected environment could not resolve PySide6, OpenCV, or gpiozero imports; no package installs, app runs, or hardware/API tests were performed.
 - Added `README.md` with GitHub-versus-direct-copy guidance, Pi setup and systemd commands, hardware wiring notes, and an explicit no-training-on-Pi policy. Updated `.gitignore` to omit secrets and training artifacts while retaining the approved model artifacts.
 - Updated the Pi deployment guide and user service for a dedicated partition mounted by UUID at `/mnt/ecorc-data`; all project files, model files, virtual environment, secrets, and logs use `/mnt/ecorc-data/ecorc-kiosk`. Raspberry Pi installation and testing remain deferred.
+- Completed a pre-Pi source/deployment review. Capped PySide6 below 6.8.1 so pip selects an ARM64 wheel compatible with Raspberry Pi OS Bookworm, and documented creating the git-ignored secrets directory before writing the environment file.
 - Inspected `dataset/archive.zip`: it contains 3,000 JPEGs in 10 class folders
   (240 train, 30 validation, and 30 test images per class), with no annotation
   or metadata files. This is image classification data, not YOLO detection data.
@@ -116,6 +117,7 @@ user confirms: `Phase N passed`.
 | 2026-11-27 | 5-6 | Implemented QR/ID login and connected the NCNN classifier to the drop flow on Windows. | Syntax checks passed; Pylance could not resolve PySide6/OpenCV in its selected environment. No camera, API, or Raspberry Pi tests were run; classifier remains full-frame. |
 | 2026-11-27 | 11 | Added the Pi installation README and deployment guidance; ignored local secrets and training outputs for GitHub publishing. | Documentation added. No Pi install or runtime tests were run. |
 | 2026-11-27 | 11 | Changed the deployment location to a dedicated UUID-mounted partition at `/mnt/ecorc-data` and updated the systemd unit and Pi setup instructions. | Path references are consistent in the guide and service. No Pi install or runtime tests were run. |
+| 2026-11-28 | 11 | Reviewed deployment and source files before Pi setup; constrained PySide6 for Bookworm ARM64 compatibility and added the missing secrets-directory creation step. | Static checks and focused model utility tests passed. Camera, GPIO, API, and systemd tests remain for the Pi. |
 
 ## Updating this file
 

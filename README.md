@@ -57,29 +57,47 @@ project to the Pi with `scp` or a USB drive. In either case, verify that
 The configured deployment paths are:
 
 - Linux account running the user service: `EcoRC`
-- Project directory: `~/ecorc-kiosk`
-- Python executable: `~/ecorc-kiosk/.venv/bin/python`
+- Default project directory: `~/ecorc-kiosk`
+- Python executable: `<project-directory>/.venv/bin/python`
 
-The code, NCNN model, `.venv`, secrets, and logs stay together under the
-`EcoRC` account's home directory on the Pi's existing SD-card filesystem. This
-setup does not create, format, or mount a separate partition.
+The code, NCNN model, `.venv`, secrets, and logs stay together in the chosen
+project directory on the Pi's existing SD-card filesystem. The default is
+under `EcoRC`'s home directory. This setup does not create, format, or mount a
+separate partition.
+
+Choose the project directory once before installing. The example uses
+`$HOME/ecorc-kiosk`; change the value if you prefer another absolute path.
+Choose a path without spaces, and make sure the `EcoRC` account can write to
+it. Keep this variable set in the same terminal for the following commands:
+
+```bash
+export ECORC_PROJECT_DIR="$HOME/ecorc-kiosk"
+```
 
 ### 1. Install the project on the existing SD card
 
 On Raspberry Pi OS 64-bit with Python 3.11 or newer:
 
 Run the clone and setup commands as `EcoRC`; use `sudo` only where shown.
+If the chosen location is outside `EcoRC`'s writable directories, prepare it
+first so the account owns the target directory:
+
+```bash
+sudo mkdir -p "$ECORC_PROJECT_DIR"
+sudo chown EcoRC:EcoRC "$ECORC_PROJECT_DIR"
+```
+
+Configure SSH access for `EcoRC` before cloning the private repository.
+Alternatively, transfer the repository contents directly into
+`$ECORC_PROJECT_DIR`.
 
 ```bash
 sudo apt update
 sudo apt install -y git python3-venv python3-dev
-cd "$HOME"
-git clone git@github.com:maarij1/EcoRC_RPI_Software.git ecorc-kiosk
-cd "$HOME/ecorc-kiosk"
+mkdir -p "$(dirname "$ECORC_PROJECT_DIR")"
+git clone git@github.com:maarij1/EcoRC_RPI_Software.git "$ECORC_PROJECT_DIR"
+cd "$ECORC_PROJECT_DIR"
 ```
-
-Configure SSH access for `EcoRC` before cloning the private repository.
-Alternatively, transfer the repository contents directly into this directory.
 
 ### 2. Create the Python environment and install runtime dependencies
 
@@ -99,8 +117,8 @@ pre-exported NCNN model from `models/best_ncnn_model/` for inference only.
 Create the ignored secrets directory and its environment file:
 
 ```bash
-mkdir -p "$HOME/ecorc-kiosk/secrets"
-nano "$HOME/ecorc-kiosk/secrets/kiosk.env"
+mkdir -p "$ECORC_PROJECT_DIR/secrets"
+nano "$ECORC_PROJECT_DIR/secrets/kiosk.env"
 ```
 
 Put the HTTPS API URL and kiosk API key supplied by your backend operator in
@@ -114,7 +132,7 @@ ECORC_API_KEY=replace-with-the-real-kiosk-key
 Protect the file and ensure it is not committed:
 
 ```bash
-chmod 600 "$HOME/ecorc-kiosk/secrets/kiosk.env"
+chmod 600 "$ECORC_PROJECT_DIR/secrets/kiosk.env"
 ```
 
 The service unit requires this file. Never put the real API key in GitHub,
@@ -127,8 +145,30 @@ session:
 
 ```bash
 mkdir -p ~/.config/systemd/user
-cp "$HOME/ecorc-kiosk/deploy/systemd/ecorc-kiosk.service" \
+cp "$ECORC_PROJECT_DIR/deploy/systemd/ecorc-kiosk.service" \
   ~/.config/systemd/user/ecorc-kiosk.service
+```
+
+The copied service defaults to `%h/ecorc-kiosk`. If you chose a different
+directory, edit the unit before enabling it:
+
+```bash
+nano ~/.config/systemd/user/ecorc-kiosk.service
+```
+
+Set `WorkingDirectory`, `EnvironmentFile`, and `ExecStart` to the chosen
+absolute project path. For example, if `ECORC_PROJECT_DIR` is
+`/home/EcoRC/apps/ecorc-kiosk`, use:
+
+```ini
+WorkingDirectory=/home/EcoRC/apps/ecorc-kiosk
+EnvironmentFile=/home/EcoRC/apps/ecorc-kiosk/secrets/kiosk.env
+ExecStart=/home/EcoRC/apps/ecorc-kiosk/.venv/bin/python /home/EcoRC/apps/ecorc-kiosk/main.py
+```
+
+Then enable the service:
+
+```bash
 systemctl --user daemon-reload
 systemctl --user enable --now ecorc-kiosk.service
 ```
@@ -141,11 +181,13 @@ systemctl --user status ecorc-kiosk.service
 journalctl --user -u ecorc-kiosk.service -f
 ```
 
-The application also writes rotating logs to
-`~/ecorc-kiosk/logs/ecorc-kiosk.log`. To update from GitHub:
+The application writes rotating logs to
+the `logs/ecorc-kiosk.log` file inside the chosen project directory. To update
+from GitHub later, use the same path you selected during installation:
 
 ```bash
-cd "$HOME/ecorc-kiosk"
+ECORC_PROJECT_DIR="/path/to/your/ecorc-kiosk"
+cd "$ECORC_PROJECT_DIR"
 git pull --ff-only
 ```
 

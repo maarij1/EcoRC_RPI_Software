@@ -83,7 +83,8 @@ user confirms: `Phase N passed`.
 - Added `README.md` with GitHub-versus-direct-copy guidance, Pi setup and systemd commands, hardware wiring notes, and an explicit no-training-on-Pi policy. Updated `.gitignore` to omit secrets and training artifacts while retaining the approved model artifacts.
 - The deployment guide and user service were previously configured for a dedicated partition at `/mnt/ecorc-data`.
 - Completed a pre-Pi source/deployment review. Capped PySide6 below 6.8.1 so pip selects an ARM64 wheel compatible with Raspberry Pi OS Bookworm, and documented creating the git-ignored secrets directory before writing the environment file.
-- Per the user's latest decision, removed the separate-partition requirement. The project, model, virtual environment, secrets, and logs now use the existing SD-card filesystem under `EcoRC`'s home directory.
+- Per the user's decision, removed the separate-partition requirement. The project, model, virtual environment, secrets, and logs now use the existing SD-card filesystem; the default location is under `EcoRC`'s home directory.
+- Updated the setup guide to let the installer choose `ECORC_PROJECT_DIR`; the systemd user unit instructions explain how to set its paths when the chosen directory differs from the default.
 - Inspected `dataset/archive.zip`: it contains 3,000 JPEGs in 10 class folders
   (240 train, 30 validation, and 30 test images per class), with no annotation
   or metadata files. This is image classification data, not YOLO detection data.
@@ -120,6 +121,7 @@ user confirms: `Phase N passed`.
 | 2026-11-27 | 11 | Changed the deployment location to a dedicated UUID-mounted partition at `/mnt/ecorc-data` and updated the systemd unit and Pi setup instructions. | Path references are consistent in the guide and service. No Pi install or runtime tests were run. |
 | 2026-11-28 | 11 | Reviewed deployment and source files before Pi setup; constrained PySide6 for Bookworm ARM64 compatibility and added the missing secrets-directory creation step. | Static checks and focused model utility tests passed. Camera, GPIO, API, and systemd tests remain for the Pi. |
 | 2026-11-28 | 11 | Reverted the deployment to the existing SD-card filesystem under `EcoRC`'s home directory; removed the fstab, mount, and mount-condition requirements. | The README and systemd user unit now use the home-directory deployment. Pi installation and runtime tests remain pending. |
+| 2026-11-28 | 11 | Made the installation path configurable in the setup guide and documented the required systemd path edits for a custom location. | Default remains `~/ecorc-kiosk`; the user can choose another path writable by `EcoRC`. |
 
 ## Updating this file
 

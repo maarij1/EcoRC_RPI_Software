@@ -11,7 +11,7 @@ user confirms: `Phase N passed`.
 - Current development phase: Phase 11 - Auto-start and operational safeguards
 - Overall status: Phase 0 was confirmed passed. Phase 1 Windows metrics meet the agreed classifier target; all Raspberry Pi testing is deferred until the user says the app is complete.
 - Confirmed on the Raspberry Pi: Phase 0 camera and fullscreen UI checks passed (user-reported).
-- Next step: Mount the dedicated data partition at `/mnt/ecorc-data`, install the project under `/mnt/ecorc-data/ecorc-kiosk`, and configure the systemd user unit and ignored kiosk environment file. Run accumulated tests on the Raspberry Pi only after the user confirms the app is complete.
+- Next step: Install the project under the `EcoRC` account's home directory on the existing SD-card filesystem, configure the systemd user unit and ignored kiosk environment file, then run accumulated tests on the Raspberry Pi.
 
 ## Phase tracker
 
@@ -78,11 +78,12 @@ user confirms: `Phase N passed`.
 - Added Phase 7 HC-SR04 median sampling/retry, configured active-high inner LED control on BCM 17, and backend bin-status reporting. Added Phase 8 servo control with configured angles/pulse widths and a timed flap window. No GPIO was exercised.
 - Added Phase 9 Donate/Add to Account submission using backend-calculated reward results and a thank-you account QR. Added Phase 10 pickup API submission with quantity selection and address-missing guidance. No API requests were made.
 - Added rotating log files, a three-second error return, and a 60-second state watchdog. Pi service installation and all Raspberry Pi checks remain deferred.
-- Added `deploy/systemd/ecorc-kiosk.service` for the `EcoRC` user, using `/mnt/ecorc-data/ecorc-kiosk` for the project and virtual environment. The unit checks that `/mnt/ecorc-data` is mounted before starting. No service was installed or run on Windows.
+- Added `deploy/systemd/ecorc-kiosk.service` for the `EcoRC` user, using `%h/ecorc-kiosk` for the project and virtual environment. It starts with the graphical session without requiring a separate data mount. No service was installed or run on Windows.
 - Pylance syntax checks found no syntax errors in the changed Python files. Its selected environment could not resolve PySide6, OpenCV, or gpiozero imports; no package installs, app runs, or hardware/API tests were performed.
 - Added `README.md` with GitHub-versus-direct-copy guidance, Pi setup and systemd commands, hardware wiring notes, and an explicit no-training-on-Pi policy. Updated `.gitignore` to omit secrets and training artifacts while retaining the approved model artifacts.
-- Updated the Pi deployment guide and user service for a dedicated partition mounted by UUID at `/mnt/ecorc-data`; all project files, model files, virtual environment, secrets, and logs use `/mnt/ecorc-data/ecorc-kiosk`. Raspberry Pi installation and testing remain deferred.
+- The deployment guide and user service were previously configured for a dedicated partition at `/mnt/ecorc-data`.
 - Completed a pre-Pi source/deployment review. Capped PySide6 below 6.8.1 so pip selects an ARM64 wheel compatible with Raspberry Pi OS Bookworm, and documented creating the git-ignored secrets directory before writing the environment file.
+- Per the user's latest decision, removed the separate-partition requirement. The project, model, virtual environment, secrets, and logs now use the existing SD-card filesystem under `EcoRC`'s home directory.
 - Inspected `dataset/archive.zip`: it contains 3,000 JPEGs in 10 class folders
   (240 train, 30 validation, and 30 test images per class), with no annotation
   or metadata files. This is image classification data, not YOLO detection data.
@@ -118,6 +119,7 @@ user confirms: `Phase N passed`.
 | 2026-11-27 | 11 | Added the Pi installation README and deployment guidance; ignored local secrets and training outputs for GitHub publishing. | Documentation added. No Pi install or runtime tests were run. |
 | 2026-11-27 | 11 | Changed the deployment location to a dedicated UUID-mounted partition at `/mnt/ecorc-data` and updated the systemd unit and Pi setup instructions. | Path references are consistent in the guide and service. No Pi install or runtime tests were run. |
 | 2026-11-28 | 11 | Reviewed deployment and source files before Pi setup; constrained PySide6 for Bookworm ARM64 compatibility and added the missing secrets-directory creation step. | Static checks and focused model utility tests passed. Camera, GPIO, API, and systemd tests remain for the Pi. |
+| 2026-11-28 | 11 | Reverted the deployment to the existing SD-card filesystem under `EcoRC`'s home directory; removed the fstab, mount, and mount-condition requirements. | The README and systemd user unit now use the home-directory deployment. Pi installation and runtime tests remain pending. |
 
 ## Updating this file
 

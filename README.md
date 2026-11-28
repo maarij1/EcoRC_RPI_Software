@@ -21,87 +21,25 @@ The Windows evaluation of the retained model reported validation top-1/top-5
 accuracy of 0.9667/1.0000 and test top-1/top-5 accuracy of 0.9333/1.0000. These
 are not Raspberry Pi camera results.
 
-## GitHub or direct copy?
-
-**Recommended:** use a private GitHub repository for repeatable installs and
-updates, provided the repository contains both `models/best.pt` and the complete
-`models/best_ncnn_model/` directory. The current model files are small enough
-for a normal GitHub repository; Git LFS is not needed for them.
-
-The project is published at
-[`maarij1/EcoRC_RPI_Software`](https://github.com/maarij1/EcoRC_RPI_Software)
-on the `main` branch. To publish later changes from the Windows project folder:
-
-```powershell
-Set-Location "E:\stratup projects\EcoRC\ecorc-kiosk"
-git status --short
-git add .
-git status --short
-git commit -m "Describe your update"
-git push origin main
-```
-
-Configure GitHub authentication before pushing.
-Do not put a personal access token in a command, source file, or this README.
-The `.gitignore` keeps `secrets/`, datasets, training outputs, virtual
-environments, and the base training weights out of Git while retaining the
-approved `best.pt` and NCNN runtime model.
-
-For a one-off install, or if you do not want to use GitHub, copy/transfer the
-project to the Pi with `scp` or a USB drive. In either case, verify that
-`models/best_ncnn_model/model.ncnn.param` and
-`models/best_ncnn_model/model.ncnn.bin` are present on the Pi.
-
 ## Raspberry Pi installation
 
-The configured deployment paths are:
+These steps use the existing SD-card filesystem and work for any Linux account
+that can access the repository. The default `git clone` folder is
+`EcoRC_RPI_Software` under that account's home directory.
 
-- Linux account running the user service: `EcoRC`
-- Default project directory: `~/ecorc-kiosk`
-- Python executable: `<project-directory>/.venv/bin/python`
+If the GitHub repository is private, the account must be granted access and
+authenticated before cloning. The repository contains the trained model; the
+Pi only runs inference and must not train or export it.
 
-The code, NCNN model, `.venv`, secrets, and logs stay together in the chosen
-project directory on the Pi's existing SD-card filesystem. The default is
-under `EcoRC`'s home directory. This setup does not create, format, or mount a
-separate partition.
+### 1. Clone and install dependencies
 
-Choose the project directory once before installing. The example uses
-`$HOME/ecorc-kiosk`; change the value if you prefer another absolute path.
-Choose a path without spaces, and make sure the `EcoRC` account can write to
-it. Keep this variable set in the same terminal for the following commands:
-
-```bash
-export ECORC_PROJECT_DIR="$HOME/ecorc-kiosk"
-```
-
-### 1. Install the project on the existing SD card
-
-On Raspberry Pi OS 64-bit with Python 3.11 or newer:
-
-Run the clone and setup commands as `EcoRC`; use `sudo` only where shown.
-If the chosen location is outside `EcoRC`'s writable directories, prepare it
-first so the account owns the target directory:
-
-```bash
-sudo mkdir -p "$ECORC_PROJECT_DIR"
-sudo chown EcoRC:EcoRC "$ECORC_PROJECT_DIR"
-```
-
-Configure SSH access for `EcoRC` before cloning the private repository.
-Alternatively, transfer the repository contents directly into
-`$ECORC_PROJECT_DIR`.
+On Raspberry Pi OS 64-bit with Python 3.11 or newer, run:
 
 ```bash
 sudo apt update
 sudo apt install -y git python3-venv python3-dev
-mkdir -p "$(dirname "$ECORC_PROJECT_DIR")"
-git clone git@github.com:maarij1/EcoRC_RPI_Software.git "$ECORC_PROJECT_DIR"
-cd "$ECORC_PROJECT_DIR"
-```
-
-### 2. Create the Python environment and install runtime dependencies
-
-```bash
+git clone https://github.com/maarij1/EcoRC_RPI_Software.git
+cd EcoRC_RPI_Software
 python3 --version
 python3 -m venv .venv
 source .venv/bin/activate
@@ -109,89 +47,76 @@ python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 ```
 
-Installing dependencies does **not** train the model. The app loads the
-pre-exported NCNN model from `models/best_ncnn_model/` for inference only.
+### 2. Configure the backend secret
 
-### 3. Configure the backend secret
-
-Create the ignored secrets directory and its environment file:
+Create `secrets/kiosk.env` with the HTTPS API URL and kiosk API key supplied by
+your backend operator:
 
 ```bash
-mkdir -p "$ECORC_PROJECT_DIR/secrets"
-nano "$ECORC_PROJECT_DIR/secrets/kiosk.env"
+mkdir -p secrets
+nano secrets/kiosk.env
 ```
 
-Put the HTTPS API URL and kiosk API key supplied by your backend operator in
-that file:
+The file should contain:
 
 ```text
 ECORC_API_BASE_URL=https://your-backend.example
 ECORC_API_KEY=replace-with-the-real-kiosk-key
 ```
 
-Protect the file and ensure it is not committed:
+Protect the file:
 
 ```bash
-chmod 600 "$ECORC_PROJECT_DIR/secrets/kiosk.env"
+chmod 600 secrets/kiosk.env
 ```
 
-The service unit requires this file. Never put the real API key in GitHub,
-source code, or a command shown in a public issue.
+Never put the real API key in GitHub, source code, or a public issue.
 
-### 4. Install the systemd user service
+### 3. Run the kiosk
 
-Run these commands while logged in as `EcoRC` in the Raspberry Pi graphical
-session:
+Run this from the Raspberry Pi graphical desktop, inside the cloned project
+directory. Load the private settings into the shell, then start the app:
+
+```bash
+source .venv/bin/activate
+set -a
+source secrets/kiosk.env
+set +a
+python main.py
+```
+
+The app loads the pre-exported NCNN model from
+`models/best_ncnn_model/`; dependency installation does **not** train the model.
+Rotating logs are written to `logs/ecorc-kiosk.log`.
+
+### Optional: start automatically with the graphical session
+
+The systemd user service below assumes the default clone directory:
 
 ```bash
 mkdir -p ~/.config/systemd/user
-cp "$ECORC_PROJECT_DIR/deploy/systemd/ecorc-kiosk.service" \
+cp "$HOME/EcoRC_RPI_Software/deploy/systemd/ecorc-kiosk.service" \
   ~/.config/systemd/user/ecorc-kiosk.service
-```
-
-The copied service defaults to `%h/ecorc-kiosk`. If you chose a different
-directory, edit the unit before enabling it:
-
-```bash
-nano ~/.config/systemd/user/ecorc-kiosk.service
-```
-
-Set `WorkingDirectory`, `EnvironmentFile`, and `ExecStart` to the chosen
-absolute project path. For example, if `ECORC_PROJECT_DIR` is
-`/home/EcoRC/apps/ecorc-kiosk`, use:
-
-```ini
-WorkingDirectory=/home/EcoRC/apps/ecorc-kiosk
-EnvironmentFile=/home/EcoRC/apps/ecorc-kiosk/secrets/kiosk.env
-ExecStart=/home/EcoRC/apps/ecorc-kiosk/.venv/bin/python /home/EcoRC/apps/ecorc-kiosk/main.py
-```
-
-Then enable the service:
-
-```bash
 systemctl --user daemon-reload
 systemctl --user enable --now ecorc-kiosk.service
 ```
 
-The unit starts with the graphical session and restarts the kiosk if it exits.
-Check its status and logs with:
+The service reads `secrets/kiosk.env` and starts the app when the graphical
+session starts. Check its status and logs with:
 
 ```bash
 systemctl --user status ecorc-kiosk.service
 journalctl --user -u ecorc-kiosk.service -f
 ```
 
-The application writes rotating logs to
-the `logs/ecorc-kiosk.log` file inside the chosen project directory. To update
-from GitHub later, use the same path you selected during installation:
+Update the cloned project later with:
 
 ```bash
-ECORC_PROJECT_DIR="/path/to/your/ecorc-kiosk"
-cd "$ECORC_PROJECT_DIR"
+cd "$HOME/EcoRC_RPI_Software"
 git pull --ff-only
 ```
 
-To stop or disable auto-start:
+Stop or disable auto-start with:
 
 ```bash
 systemctl --user stop ecorc-kiosk.service

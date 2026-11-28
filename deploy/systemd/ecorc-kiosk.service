@@ -4,9 +4,9 @@ After=graphical-session.target
 
 [Service]
 Type=simple
-WorkingDirectory=%h/ecorc-kiosk
-EnvironmentFile=%h/ecorc-kiosk/secrets/kiosk.env
-ExecStart=%h/ecorc-kiosk/.venv/bin/python %h/ecorc-kiosk/main.py
+WorkingDirectory=%h/EcoRC_RPI_Software
+EnvironmentFile=%h/EcoRC_RPI_Software/secrets/kiosk.env
+ExecStart=%h/EcoRC_RPI_Software/.venv/bin/python %h/EcoRC_RPI_Software/main.py
 Restart=always
 RestartSec=5
 
